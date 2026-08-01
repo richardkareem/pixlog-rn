@@ -19,9 +19,6 @@ echo "  Phase 3: Build AAR — React Native Bridge"
 echo "============================================"
 echo ""
 
-echo "🔄 Switching to DEV mode for building..."
-bash "$SCRIPT_DIR/switch-mode.sh" dev
-echo ""
 
 # ─── Step 1: Bundle JS ─────────────────────────────────────────────────────────
 echo "📦 Step 1: Bundling JS..."
@@ -41,35 +38,9 @@ cp "$RNBRIDGE_DIR/src/main/assets/index.android.bundle" "$ANDROID_DIR/assets/ind
 echo "✅ JS bundle synced to android/assets/ (for demo mode)"
 echo ""
 
-# ─── Step 1b: Copy pre-built native libs ──────────────────────────────────────
-echo "📦 Step 1b: Copying pre-built libreactnative.so..."
-MERGED_LIBS="$ANDROID_DIR/app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib"
-
-if [ ! -d "$MERGED_LIBS" ]; then
-  echo "   ⚠️  No pre-built .so found. Running dev build first..."
-  cd "$ANDROID_DIR"
-  ./gradlew :app:assembleDebug -PuseLocalAar=false --quiet
-  cd "$PROJECT_ROOT"
-fi
-
-for ARCH in "arm64-v8a" "armeabi-v7a" "x86" "x86_64"; do
-  mkdir -p "$RNBRIDGE_DIR/src/main/jniLibs/$ARCH"
-  
-  # Copy core react native
-  if [ -f "$ANDROID_DIR/app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/$ARCH/libreactnative.so" ]; then
-    cp "$ANDROID_DIR/app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/$ARCH/libreactnative.so" "$RNBRIDGE_DIR/src/main/jniLibs/$ARCH/"
-  fi
-  
-  # Copy appmodules
-  find "$ANDROID_DIR/app/build/intermediates/cxx/Debug" -path "*/obj/$ARCH/libappmodules.so" -exec cp {} "$RNBRIDGE_DIR/src/main/jniLibs/$ARCH/" \; 2>/dev/null || true
-  
-  # Copy codegen for third-party native modules (e.g., safeareacontext)
-  find "$ANDROID_DIR/app/build/intermediates/cxx/Debug" -path "*/obj/$ARCH/libreact_codegen_*.so" -exec cp {} "$RNBRIDGE_DIR/src/main/jniLibs/$ARCH/" \; 2>/dev/null || true
-done
-
-echo "✅ libreactnative.so copied to rnbridge/src/main/jniLibs/ (with all TurboModule registrations)"
-
-
+# The C++ native libraries (libreactnative.so, libappmodules.so, etc.)
+# will now be automatically generated and packaged into the AAR 
+# by the React Native Gradle Plugin applied in the rnbridge module.
 
 # ─── Step 2: Prepare local Maven directory ─────────────────────────────────────
 echo "📁 Step 2: Preparing local Maven directory..."
@@ -86,6 +57,8 @@ WORKLETS_VERSION=$(node -p "require('$PROJECT_ROOT/node_modules/react-native-wor
 echo "📋 Module versions:"
 echo "   - @react-native-clipboard/clipboard: $CLIPBOARD_VERSION"
 echo "   - react-native-safe-area-context: $SAFE_AREA_VERSION"
+echo "   - react-native-reanimated: $REANIMATED_VERSION"
+echo "   - react-native-worklets: $WORKLETS_VERSION"
 echo ""
 
 # ─── Step 4: Patch native modules with maven-publish ───────────────────────────
@@ -171,15 +144,27 @@ echo "   📤 Publishing react-native-safe-area-context..."
 ./gradlew :react-native-safe-area-context:publishReleasePublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
+
 # Publish reanimated
 echo "   📤 Publishing react-native-reanimated..."
 ./gradlew :react-native-reanimated:publishReleasePublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
+
+# Publish worklets
+echo "   📤 Publishing react-native-worklets..."
+./gradlew :react-native-worklets:publishReleasePublicationToLocalRepository \
+  -PuseLocalAar=false \
+  --quiet
+
 # Publish rnbridge
 echo "   📤 Publishing rnbridge..."
 ./gradlew :rnbridge:publishReleasePublicationToLocalRepository \
   -PuseLocalAar=false \
+  -PclipboardVersion="$CLIPBOARD_VERSION" \
+  -PsafeAreaVersion="$SAFE_AREA_VERSION" \
+  -PreanimatedVersion="$REANIMATED_VERSION" \
+  -PworkletsVersion="$WORKLETS_VERSION" \
   --quiet
 
 echo ""

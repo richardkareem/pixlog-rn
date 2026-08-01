@@ -10,7 +10,7 @@ import {
   useColorScheme,
   Alert,
 } from 'react-native';
-import NativeLocalStorage from '../../libs';
+// import NativeLocalStorage from '../../libs';
 
 
 interface SettingRowProps {
@@ -26,7 +26,7 @@ interface SettingRowProps {
 
 const SettingScreen = () => {
   const isDarkMode = useColorScheme() === 'dark';
-  
+
   // Settings States
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [offlineSyncEnabled, setOfflineSyncEnabled] = useState(false);
@@ -45,9 +45,9 @@ const SettingScreen = () => {
     success: '#4CAF50',
   };
 
-//   useEffect(() => {
-//     console.log(NativeLocalStorage.getItem("token"))
-//   },[])
+  //   useEffect(() => {
+  //     console.log(NativeLocalStorage.getItem("token"))
+  //   },[])
 
   const handleClearCache = () => {
     Alert.alert(
@@ -55,8 +55,8 @@ const SettingScreen = () => {
       'Are you sure you want to clear the local image cache and temp files?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Clear', 
+        {
+          text: 'Clear',
           style: 'destructive',
           onPress: () => {
             setCacheCleared(true);
@@ -170,7 +170,7 @@ const SettingScreen = () => {
           icon="⚙️"
           title="API Configurations"
           description="Dicoding Story API settings"
-          onPress={() => {}}
+          onPress={() => { }}
         />
       </View>
 
@@ -180,24 +180,28 @@ const SettingScreen = () => {
         <SettingRow
           icon="👤"
           title="Edit Profile"
-          onPress={() => {}}
+          onPress={() => { }}
         />
         <SettingRow
           icon="🔒"
           title="Security & Password"
-          onPress={() => {}}
+          onPress={() => { }}
         />
         <SettingRow
           icon="🚪"
           title="Sign Out"
           onPress={() => {
             Alert.alert('Sign Out', 'Are you sure you want to sign out from Pixlog?', [
-              { text: 'Cancel', style: 'cancel', onPress:()=> {
-                setName(NativeLocalStorage.getItem("name") ?? "")
-              } },
-              { text: 'Sign Out', style: 'destructive', onPress: () => {
-                NativeLocalStorage.setItem("Richard Gantenk!!!!", "name")
-              } }
+              {
+                text: 'Cancel', style: 'cancel', onPress: () => {
+                  // setName(NativeLocalStorage.getItem("name") ?? "")
+                }
+              },
+              {
+                text: 'Sign Out', style: 'destructive', onPress: () => {
+                  // NativeLocalStorage.setItem("Richard Gantenk!!!!", "name")
+                }
+              }
             ]);
           }}
           textColor={colors.danger}

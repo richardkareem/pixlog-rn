@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,6 +11,14 @@ import {
   Button
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withDelay,
+  FadeInDown,
+  FadeInUp
+} from 'react-native-reanimated';
 
 const { width } = Dimensions.get('window');
 
@@ -56,6 +64,93 @@ const MINI_LOGS: MiniLog[] = [
   },
 ];
 
+const AnimatedBar = ({ value, index, colors }: { value: number; index: number; colors: any }) => {
+  const heightProgress = useSharedValue(0);
+
+  useEffect(() => {
+    heightProgress.value = withDelay(
+      index * 60,
+      withSpring((value / 12) * 100, { damping: 15, stiffness: 90 })
+    );
+  }, [value, index]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      height: `${heightProgress.value}%`,
+    };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.barFill,
+        animatedStyle,
+        {
+          backgroundColor: index === 5 ? colors.accent : colors.primary,
+        },
+      ]}
+    />
+  );
+};
+
+interface AnimatedActionButtonProps {
+  action: QuickAction;
+  activeAction: string;
+  setActiveAction: (label: string) => void;
+  colors: any;
+  index: number;
+}
+
+const AnimatedActionButton = ({
+  action,
+  activeAction,
+  setActiveAction,
+  colors,
+  index
+}: AnimatedActionButtonProps) => {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scale.value }],
+    };
+  });
+
+  const handlePressIn = () => {
+    scale.value = withSpring(0.92, { damping: 12, stiffness: 150 });
+  };
+
+  const handlePressOut = () => {
+    scale.value = withSpring(1, { damping: 12, stiffness: 150 });
+  };
+
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(150 + index * 80).duration(500)}
+      style={[styles.actionButtonContainer, animatedStyle]}
+    >
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onPress={() => setActiveAction(action.label)}
+        style={[
+          styles.actionButton,
+          {
+            backgroundColor: colors.card,
+            borderColor: activeAction === action.label ? colors.primary : colors.border,
+          },
+        ]}
+      >
+        <View style={[styles.actionIconContainer, { backgroundColor: `${action.color}15` }]}>
+          <Text style={styles.actionIcon}>{action.icon}</Text>
+        </View>
+        <Text style={[styles.actionLabel, { color: colors.text }]}>{action.label}</Text>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
+
 const HomeScreen = () => {
   const isDarkMode = useColorScheme() === 'dark';
   const [activeAction, setActiveAction] = useState<string>('');
@@ -82,14 +177,14 @@ const HomeScreen = () => {
   ];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+    <Animated.ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       <View>
-        <TouchableOpacity onPress={()=> Clipboard.setString('Hello, World!')} style={{ padding: 10, backgroundColor: colors.primary, borderRadius: 8, marginBottom: 20 }}>
+        <TouchableOpacity onPress={() => Clipboard.setString('Hello, World!')} style={{ padding: 10, backgroundColor: colors.primary, borderRadius: 8, marginBottom: 20 }}>
           <Text>CLIPBOARD</Text>
         </TouchableOpacity>
       </View>
       {/* Profile Header */}
-      <View style={styles.header}>
+      <Animated.View entering={FadeInDown.duration(600)} style={styles.header}>
         <View style={styles.welcomeInfo}>
           <Text style={[styles.greeting, { color: colors.textSecondary }]}>Hello, Creator</Text>
           <Text style={[styles.profileName, { color: colors.text }]}>Richard Kareem</Text>
@@ -98,10 +193,10 @@ const HomeScreen = () => {
           source={{ uri: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80' }}
           style={styles.avatar}
         />
-      </View>
+      </Animated.View>
 
       {/* Quick Stats Banner */}
-      <View style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Animated.View entering={FadeInDown.delay(100).duration(600)} style={[styles.statsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.statItem}>
           <Text style={[styles.statValue, { color: colors.primary }]}>48</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total Logs</Text>
@@ -116,62 +211,47 @@ const HomeScreen = () => {
           <Text style={[styles.statValue, { color: colors.primary }]}>1.2k</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Likes Received</Text>
         </View>
-      </View>
+      </Animated.View>
 
       {/* Quick Action Grid */}
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Quick Actions</Text>
       <View style={styles.actionGrid}>
-        {QUICK_ACTIONS.map((action) => (
-          <TouchableOpacity
+        {QUICK_ACTIONS.map((action, index) => (
+          <AnimatedActionButton
             key={action.id}
-            onPress={() => setActiveAction(action.label)}
-            style={[
-              styles.actionButton,
-              {
-                backgroundColor: colors.card,
-                borderColor: activeAction === action.label ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <View style={[styles.actionIconContainer, { backgroundColor: `${action.color}15` }]}>
-              <Text style={styles.actionIcon}>{action.icon}</Text>
-            </View>
-            <Text style={[styles.actionLabel, { color: colors.text }]}>{action.label}</Text>
-          </TouchableOpacity>
+            action={action}
+            activeAction={activeAction}
+            setActiveAction={setActiveAction}
+            colors={colors}
+            index={index}
+          />
         ))}
       </View>
 
       {/* Weekly Logs Activity (Custom Chart) */}
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Weekly Logs Activity</Text>
-      <View style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Animated.View entering={FadeInDown.delay(200).duration(600)} style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.chartBars}>
-          {chartData.map((item, index) => {
-            const barHeight = (item.value / 12) * 100;
-            return (
-              <View key={item.day} style={styles.barColumn}>
-                <View style={styles.barBackground}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        height: `${barHeight}%`,
-                        backgroundColor: index === 5 ? colors.accent : colors.primary,
-                      },
-                    ]}
-                  />
-                </View>
-                <Text style={[styles.barLabel, { color: colors.textSecondary }]}>{item.day}</Text>
+          {chartData.map((item, index) => (
+            <View key={item.day} style={styles.barColumn}>
+              <View style={styles.barBackground}>
+                <AnimatedBar value={item.value} index={index} colors={colors} />
               </View>
-            );
-          })}
+              <Text style={[styles.barLabel, { color: colors.textSecondary }]}>{item.day}</Text>
+            </View>
+          ))}
         </View>
-      </View>
+      </Animated.View>
 
       {/* Recent Highlights Scroll */}
       <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Highlights</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
-        {MINI_LOGS.map((item) => (
-          <View key={item.id} style={[styles.miniCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        {MINI_LOGS.map((item, index) => (
+          <Animated.View
+            entering={FadeInDown.delay(300 + index * 100).duration(600)}
+            key={item.id}
+            style={[styles.miniCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+          >
             <Image source={{ uri: item.imageUrl }} style={styles.miniCardImage} />
             <View style={styles.miniCardBody}>
               <Text style={[styles.miniCategory, { color: colors.primary }]}>{item.category.toUpperCase()}</Text>
@@ -179,11 +259,11 @@ const HomeScreen = () => {
                 {item.title}
               </Text>
             </View>
-          </View>
+          </Animated.View>
         ))}
         <View style={{ width: 24 }} />
       </ScrollView>
-    </ScrollView>
+    </Animated.ScrollView>
   );
 };
 
@@ -263,13 +343,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 20,
   },
-  actionButton: {
+  actionButtonContainer: {
     width: (width - 44) / 2,
+    marginBottom: 12,
+  },
+  actionButton: {
+    width: '100%',
     borderRadius: 16,
     borderWidth: 1,
     padding: 16,
     alignItems: 'center',
-    marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
