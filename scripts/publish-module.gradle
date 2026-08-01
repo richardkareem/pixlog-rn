@@ -1,0 +1,42 @@
+// Reusable maven-publish script for React Native native modules
+// Applied via: apply from: "${rootProject.projectDir}/../scripts/publish-module.gradle"
+
+apply plugin: 'maven-publish'
+
+if (project.extensions.findByName('android')) {
+    try {
+        project.extensions.android.publishing {
+            singleVariant('release') {
+                withSourcesJar()
+            }
+        }
+    } catch (Exception e) {
+        println("Warning: Could not configure android publishing for ${project.name}: ${e.message}")
+        e.printStackTrace()
+    }
+}
+
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                def releaseComponent = components.findByName("release")
+                if (releaseComponent != null) {
+                    from releaseComponent
+                } else {
+                    println("Warning: release component not found for ${project.name}. Available components: ${components.names}")
+                }
+                groupId = "com.richard.pixlog"
+                // artifactId and version are set by the build script before applying
+                artifactId = project.ext.has('publishArtifactId') ? project.ext.publishArtifactId : project.name
+                version = project.ext.has('publishVersion') ? project.ext.publishVersion : "1.0.0"
+            }
+        }
+        repositories {
+            maven {
+                name = "local"
+                url = uri("${rootProject.projectDir}/libs")
+            }
+        }
+    }
+}
