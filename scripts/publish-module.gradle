@@ -3,28 +3,16 @@
 
 apply plugin: 'maven-publish'
 
-if (project.extensions.findByName('android')) {
-    try {
-        project.extensions.android.publishing {
-            singleVariant('release') {
-                withSourcesJar()
-            }
-        }
-    } catch (Exception e) {
-        println("Warning: Could not configure android publishing for ${project.name}: ${e.message}")
-        e.printStackTrace()
-    }
-}
 
 afterEvaluate {
     publishing {
         publications {
-            release(MavenPublication) {
-                def releaseComponent = components.findByName("release")
-                if (releaseComponent != null) {
-                    from releaseComponent
+            "default"(MavenPublication) {
+                def defaultComponent = components.findByName("default")
+                if (defaultComponent != null) {
+                    from defaultComponent
                 } else {
-                    println("Warning: release component not found for ${project.name}. Available components: ${components.names}")
+                    println("Warning: default component not found for ${project.name}. Available components: ${components.names}")
                 }
                 groupId = "com.richard.pixlog"
                 // artifactId and version are set by the build script before applying

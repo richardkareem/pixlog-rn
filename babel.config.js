@@ -3,7 +3,6 @@ module.exports = {
         ['module:@react-native/babel-preset'],
     ],
     plugins: [
-
         'react-native-worklets/plugin',
     ],
 };

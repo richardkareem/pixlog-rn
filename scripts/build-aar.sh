@@ -91,19 +91,18 @@ inject_publish() {
     return
   fi
 
+  local SV_INJECT=""
+  if ! grep -q "singleVariant" "$BUILD_FILE" 2>/dev/null && ! grep -q "multipleVariants" "$BUILD_FILE" 2>/dev/null; then
+    SV_INJECT="android { publishing { multipleVariants { withSourcesJar(); allVariants() } } }"
+  fi
+
   if [[ "$BUILD_FILE" == *.kts ]]; then
     cat >> "$BUILD_FILE" <<EOF
 
 $MARKER
 extra.set("publishArtifactId", "$ARTIFACT_ID")
 extra.set("publishVersion", "$VERSION")
-android {
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
-    }
-}
+$SV_INJECT
 apply(from = "${SCRIPT_DIR}/publish-module.gradle")
 EOF
   else
@@ -114,6 +113,7 @@ ext {
     publishArtifactId = "$ARTIFACT_ID"
     publishVersion = "$VERSION"
 }
+$SV_INJECT
 apply from: "${SCRIPT_DIR}/publish-module.gradle"
 EOF
   fi
@@ -135,31 +135,31 @@ cd "$ANDROID_DIR"
 
 # Publish clipboard
 echo "   📤 Publishing react-native-clipboard..."
-./gradlew :react-native-clipboard_clipboard:publishReleasePublicationToLocalRepository \
+./gradlew :react-native-clipboard_clipboard:publishDefaultPublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
 
 # Publish safe-area-context
 echo "   📤 Publishing react-native-safe-area-context..."
-./gradlew :react-native-safe-area-context:publishReleasePublicationToLocalRepository \
+./gradlew :react-native-safe-area-context:publishDefaultPublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
 
 # Publish reanimated
 echo "   📤 Publishing react-native-reanimated..."
-./gradlew :react-native-reanimated:publishReleasePublicationToLocalRepository \
+./gradlew :react-native-reanimated:publishDefaultPublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
 
 # Publish worklets
 echo "   📤 Publishing react-native-worklets..."
-./gradlew :react-native-worklets:publishReleasePublicationToLocalRepository \
+./gradlew :react-native-worklets:publishDefaultPublicationToLocalRepository \
   -PuseLocalAar=false \
   --quiet
 
 # Publish rnbridge
 echo "   📤 Publishing rnbridge..."
-./gradlew :rnbridge:publishReleasePublicationToLocalRepository \
+./gradlew :rnbridge:publishDefaultPublicationToLocalRepository \
   -PuseLocalAar=false \
   -PclipboardVersion="$CLIPBOARD_VERSION" \
   -PsafeAreaVersion="$SAFE_AREA_VERSION" \
