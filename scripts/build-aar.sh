@@ -33,6 +33,27 @@ npx react-native bundle \
 
 echo "✅ JS bundle created at rnbridge/src/main/assets/index.android.bundle"
 
+# [PERF] Compile to Hermes bytecode for faster startup
+# Without this, Hermes has to parse JS → compile to bytecode at runtime.
+# Pre-compiling skips the parse step entirely → ~20-40% faster startup.
+# In RN 0.85.x, hermesc is in the hermes-compiler package (not react-native/sdks/)
+HERMESC="$PROJECT_ROOT/node_modules/hermes-compiler/hermesc/osx-bin/hermesc"
+if [ ! -f "$HERMESC" ]; then
+  # Try linux path as fallback
+  HERMESC="$PROJECT_ROOT/node_modules/hermes-compiler/hermesc/linux64-bin/hermesc"
+fi
+
+if [ -f "$HERMESC" ]; then
+  echo "⚡ Compiling to Hermes bytecode..."
+  "$HERMESC" \
+    -emit-binary \
+    -out "$RNBRIDGE_DIR/src/main/assets/index.android.bundle" \
+    "$RNBRIDGE_DIR/src/main/assets/index.android.bundle"
+  echo "✅ Hermes bytecode compiled"
+else
+  echo "⚠️  hermesc not found, skipping bytecode compilation (bundle will still work but slower startup)"
+fi
+
 # Also sync to android/assets/ for dev demo mode (IS_FOR_DEMO=true)
 cp "$RNBRIDGE_DIR/src/main/assets/index.android.bundle" "$ANDROID_DIR/assets/index.android.bundle"
 echo "✅ JS bundle synced to android/assets/ (for demo mode)"

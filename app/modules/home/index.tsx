@@ -8,7 +8,8 @@ import {
   Image,
   useColorScheme,
   Dimensions,
-  Button
+  Button,
+  TextInput
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import Animated, {
@@ -19,8 +20,13 @@ import Animated, {
   FadeInDown,
   FadeInUp
 } from 'react-native-reanimated';
+import NativeLocalStorage from '../../libs';
+import pixlogsdk from '../../utils/pixlogsdk';
 
 const { width } = Dimensions.get('window');
+
+console.log('turbo enable?: ', global.__turboModuleProxy != null)
+console.log('bridgles enable?: ', global.RN$Bridgless === true)
 
 interface QuickAction {
   id: string;
@@ -155,6 +161,12 @@ const HomeScreen = () => {
   const isDarkMode = useColorScheme() === 'dark';
   const [activeAction, setActiveAction] = useState<string>('');
 
+  // State untuk NativeLocalStorage
+  const [greeting, setGreeting] = useState('');
+  const [inputValue, setInputValue] = useState('');
+  const [getValueSDK, setGetValueSDK] = useState('')
+
+
   const colors = {
     background: isDarkMode ? '#141218' : '#FAF8FF',
     card: isDarkMode ? '#211F26' : '#FFFFFF',
@@ -176,13 +188,83 @@ const HomeScreen = () => {
     { day: 'Sun', value: 8 },
   ];
 
+  useEffect(() => {
+    setGetValueSDK(pixlogsdk.greetings("ABANGK GANTENGK RAWR"))
+
+    // 1. Coba ambil data 'greeting' dari NativeLocalStorage (yang tersimpan di DataStore Android)
+    const savedGreeting = NativeLocalStorage.getItem('my_greeting');
+
+    if (savedGreeting) {
+      // 2. Jika ada, set state dengan data tersebut
+      setGreeting(savedGreeting);
+      console.log('Loaded from NativeLocalStorage:', savedGreeting);
+    } else {
+      // 3. Jika belum ada (pertama kali buka), simpan data default ke NativeLocalStorage
+      const defaultGreeting = 'Hello from TurboModule DataStore!';
+      NativeLocalStorage.setItem(defaultGreeting, 'my_greeting');
+      setGreeting(defaultGreeting);
+      console.log('Saved default to NativeLocalStorage:', defaultGreeting);
+    }
+  }, [])
+
   return (
     <Animated.ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
-      <View>
-        <TouchableOpacity onPress={() => Clipboard.setString('Hello, World!')} style={{ padding: 10, backgroundColor: colors.primary, borderRadius: 8, marginBottom: 20 }}>
-          <Text>CLIPBOARD</Text>
+
+      {/* NATIVE LOCAL STORAGE DEMO */}
+      <View style={{ padding: 20, backgroundColor: colors.card, margin: 20, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>
+        <Text style={{ color: colors.primary, fontSize: 18, fontWeight: 'bold', marginBottom: 10 }}>TurboModule Storage Demo</Text>
+        <Text style={{ color: colors.primary, fontSize: 18, fontWeight: 'bold', marginBottom: 10 }}>DATA DARI NATIVE ADALAH {getValueSDK}</Text>
+
+        <Text style={{ color: colors.textSecondary, marginBottom: 5 }}>Current Value in Storage:</Text>
+        <Text style={{ color: colors.text, fontSize: 24, fontWeight: 'bold', marginBottom: 20 }}>{greeting || "Empty (null)"}</Text>
+
+        <TextInput
+          style={{ height: 50, borderColor: colors.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 15, color: colors.text, marginBottom: 10 }}
+          placeholder="Type something to save..."
+          placeholderTextColor={colors.textSecondary}
+          value={inputValue}
+          onChangeText={setInputValue}
+        />
+
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <TouchableOpacity
+            onPress={() => {
+              NativeLocalStorage.setItem(inputValue, 'my_greeting');
+              setGreeting(inputValue);
+              setInputValue('');
+            }}
+            style={{ flex: 1, padding: 12, backgroundColor: colors.primary, borderRadius: 8, alignItems: 'center' }}>
+            <Text style={{ color: 'white', fontWeight: 'bold' }}>SAVE</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              const val = NativeLocalStorage.getItem('my_greeting');
+              setGreeting(val || '');
+            }}
+            style={{ flex: 1, padding: 12, backgroundColor: colors.accent, borderRadius: 8, alignItems: 'center' }}>
+            <Text style={{ color: 'black', fontWeight: 'bold' }}>LOAD</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              NativeLocalStorage.removeItem('my_greeting');
+              setGreeting('');
+            }}
+            style={{ flex: 1, padding: 12, backgroundColor: '#f44336', borderRadius: 8, alignItems: 'center' }}>
+            <Text style={{ color: 'white', fontWeight: 'bold' }}>CLEAR</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      
+      <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+        <TouchableOpacity
+          onPress={() => pixlogsdk.navigate('PokemonScreen1')}
+          style={{ padding: 16, backgroundColor: colors.primary, borderRadius: 12, alignItems: 'center' }}>
+          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Go to Pokemon Screens</Text>
         </TouchableOpacity>
       </View>
+
       {/* Profile Header */}
       <Animated.View entering={FadeInDown.duration(600)} style={styles.header}>
         <View style={styles.welcomeInfo}>
@@ -250,15 +332,20 @@ const HomeScreen = () => {
           <Animated.View
             entering={FadeInDown.delay(300 + index * 100).duration(600)}
             key={item.id}
-            style={[styles.miniCard, { backgroundColor: colors.card, borderColor: colors.border }]}
           >
-            <Image source={{ uri: item.imageUrl }} style={styles.miniCardImage} />
-            <View style={styles.miniCardBody}>
-              <Text style={[styles.miniCategory, { color: colors.primary }]}>{item.category.toUpperCase()}</Text>
-              <Text numberOfLines={1} style={[styles.miniTitle, { color: colors.text }]}>
-                {item.title}
-              </Text>
-            </View>
+            <TouchableOpacity 
+              activeOpacity={0.8}
+              onPress={() => pixlogsdk.navigate('HighlightDetailScreen', item)}
+              style={[styles.miniCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <Image source={{ uri: item.imageUrl }} style={styles.miniCardImage} />
+              <View style={styles.miniCardBody}>
+                <Text style={[styles.miniCategory, { color: colors.primary }]}>{item.category.toUpperCase()}</Text>
+                <Text numberOfLines={1} style={[styles.miniTitle, { color: colors.text }]}>
+                  {item.title}
+                </Text>
+              </View>
+            </TouchableOpacity>
           </Animated.View>
         ))}
         <View style={{ width: 24 }} />
