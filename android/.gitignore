@@ -1,0 +1,98 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.aar
+*.dex
+*.class
+*.hprof
+app/debug/
+
+# Files for the build system
+.gradle/
+build/
+**/build/
+app/build/
+app/.externalNativeBuild/
+.cxx/
+**/.cxx/
+.vscode/
+
+# Local configuration files (IDE specific)
+.idea/
+*.iml
+*.iws
+*.ipr
+local.properties
+.DS_Store # macOS specific
+captures/
+.external_build_id
+.gradle-tooling/
+
+# Android Studio generated files
+app/build
+
+# External libraries
+bin/
+
+# Crashlytics/Fabric
+crashlytics-build.properties
+
+# Android Studio caches
+.idea/workspace.xml
+.idea/libraries/
+.idea/modules.xml
+.idea/runConfigurations.xml
+
+# Gradle caches
+.gradle/
+*.log
+*.bak
+*.swp
+*.swo
+*.swn
+*.swr
+*.swl
+*.swm
+*.swp
+*.swo
+*.swn
+*.swr
+*.swl
+*.swm
+*.swp
+*.swo
+*.swn
+*.swr
+*.swl
+*.swm
+
+# Kotlin specific
+*.kpt
+
+# Testing
+!**/src/test/resources/
+!**/src/androidTest/resources/
+
+# Keystore files
+*.jks
+*.keystore
+
+# Other
+proguard-rules.pro
+
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
